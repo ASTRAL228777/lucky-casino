@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎰 Казино Удачи</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<header id="hud">
+  <div class="hud-item"><span class="hud-icon">💰</span><span id="hud-money">1 000</span></div>
+  <div class="hud-item"><span class="hud-icon">🍀</span><span id="hud-luck">0</span></div>
+  <div class="hud-spacer"></div>
+  <button id="btn-tips" class="hud-btn" title="Tips">💡</button>
+  <button id="btn-lang" class="hud-btn">🌍 <span id="lang-label">RU</span></button>
+  <button id="btn-mute" class="hud-btn">🔊</button>
+</header>
+
+<!-- Плавающий компаньон -->
+<div id="rat-companion" class="hidden" title="Пасюк">
+  <div id="rat-bubble" class="rat-bubble hidden"></div>
+  <div class="rat-body">🐀</div>
+</div>
+
+<main>
+
+  <!-- ============ МЕНЮ ============ -->
+  <section id="menu" class="screen active">
+    <h1 class="logo" data-i18n-html="logoHTML">КАЗИНО <span>УДАЧИ</span></h1>
+    <p class="tagline" data-i18n="tagline">Почувствуй фортуну. Прокачай удачу. Сорви куш.</p>
+
+    <div class="menu-grid">
+      <button class="tile" data-go="blackjack">
+        <span class="tile-icon">🃏</span>
+        <span class="tile-name" data-i18n="blackjackName">Блэкджек</span>
+        <span class="tile-desc" data-i18n="blackjackDesc">Набери 21 и обыграй дилера</span>
+      </button>
+      <button class="tile" data-go="roulette">
+        <span class="tile-icon">🎡</span>
+        <span class="tile-name" data-i18n="rouletteName">Рулетка</span>
+        <span class="tile-desc" data-i18n="rouletteDesc">Угадай цвет, чётность или число</span>
+      </button>
+      <button class="tile" data-go="dice">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-name" data-i18n="diceName">Кости</span>
+        <span class="tile-desc" data-i18n="diceDesc">Больше, меньше или ровно 7</span>
+      </button>
+      <button class="tile" data-go="slots">
+        <span class="tile-icon">🎰</span>
+        <span class="tile-name" data-i18n="slotsName">Слоты</span>
+        <span class="tile-desc" data-i18n="slotsDesc">Собери три одинаковых символа</span>
+      </button>
+    </div>
+
+    <div class="menu-actions">
+      <button class="btn btn-luck-big" data-go="shop" data-i18n="shopBtn">🛒 Магазин</button>
+      <button class="btn btn-mg-big" data-go="minigames" data-i18n="mgBtn">🎮 Мини-игры</button>
+      <button class="btn btn-afk-big" data-go="afk" data-i18n="afkBtn">😴 AFK Лобби</button>
+    </div>
+  </section>
+
+  <!-- ============ БЛЭКДЖЕК ============ -->
+  <section id="blackjack" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="menu" data-i18n="back">← Меню</button>
+      <h2 data-i18n="blackjackTitle">🃏 Блэкджек</h2>
+      <div class="topbar-spacer"></div>
+      <button class="cheat-toggle" data-cheat-game="blackjack">🤫 Жульничать</button>
+    </div>
+    <div class="cheat-hint hidden" id="bj-hint"></div>
+    <div class="bj-table">
+      <div class="hand-block">
+        <div class="hand-label"><span data-i18n="dealer">Дилер</span> <span id="bj-dealer-score" class="score">0</span></div>
+        <div id="bj-dealer-cards" class="hand"></div>
+      </div>
+      <div class="table-center"><div id="bj-message" class="message"></div></div>
+      <div class="hand-block">
+        <div class="hand-label"><span data-i18n="you">Вы</span> <span id="bj-player-score" class="score">0</span></div>
+        <div id="bj-player-cards" class="hand"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="bet-bar">
+        <button class="bet-btn" data-betop="-">−</button>
+        <div class="bet-value"><span data-i18n="bet">Ставка</span>: <b class="bet-display-val">100</b></div>
+        <button class="bet-btn" data-betop="+">+</button>
+        <button class="bet-btn bet-max" data-betop="max">MAX</button>
+      </div>
+      <div class="action-row">
+        <button id="bj-deal" class="btn btn-primary" data-i18n="deal">Раздать</button>
+        <button id="bj-hit" class="btn" disabled data-i18n="hit">Взять</button>
+        <button id="bj-stand" class="btn" disabled data-i18n="stand">Хватит</button>
+        <button id="bj-double" class="btn" disabled data-i18n="double">Удвоить</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ РУЛЕТКА ============ -->
+  <section id="roulette" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="menu" data-i18n="back">← Меню</button>
+      <h2 data-i18n="rouletteTitle">🎡 Рулетка</h2>
+      <div class="topbar-spacer"></div>
+      <button class="cheat-toggle" data-cheat-game="roulette">🤫 Жульничать</button>
+    </div>
+    <div class="cheat-hint hidden" id="roulette-hint"></div>
+    <div class="roulette-stage">
+      <div id="roulette-number" class="roulette-number green">?</div>
+      <div id="roulette-result" class="message"></div>
+    </div>
+    <div class="bet-grid">
+      <button class="roulette-bet red-bet" data-rbet="red"><span data-i18n="red">🔴 Красное</span> <small>x2</small></button>
+      <button class="roulette-bet black-bet" data-rbet="black"><span data-i18n="black">⚫ Чёрное</span> <small>x2</small></button>
+      <button class="roulette-bet" data-rbet="even"><span data-i18n="even">Чётное</span> <small>x2</small></button>
+      <button class="roulette-bet" data-rbet="odd"><span data-i18n="odd">Нечётное</span> <small>x2</small></button>
+    </div>
+    <div class="number-bet">
+      <label data-i18n="betNumber">Ставка на число (x36):</label>
+      <input type="number" id="roulette-num" min="0" max="36" value="7">
+      <button class="btn btn-primary" id="roulette-number-bet" data-i18n="play">Играть</button>
+    </div>
+    <div class="controls">
+      <div class="bet-bar">
+        <button class="bet-btn" data-betop="-">−</button>
+        <div class="bet-value"><span data-i18n="bet">Ставка</span>: <b class="bet-display-val">100</b></div>
+        <button class="bet-btn" data-betop="+">+</button>
+        <button class="bet-btn bet-max" data-betop="max">MAX</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ КОСТИ ============ -->
+  <section id="dice" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="menu" data-i18n="back">← Меню</button>
+      <h2 data-i18n="diceTitle">🎲 Кости</h2>
+      <div class="topbar-spacer"></div>
+      <button class="cheat-toggle" data-cheat-game="dice">🤫 Жульничать</button>
+    </div>
+    <div class="cheat-hint hidden" id="dice-hint"></div>
+    <div class="dice-stage">
+      <div class="die" id="die-1"></div>
+      <div class="die" id="die-2"></div>
+    </div>
+    <div id="dice-result" class="message big"></div>
+    <div class="bet-grid dice-bets">
+      <button class="roulette-bet" data-dbet="under"><span data-i18n="under7">Меньше 7</span> <small>x2</small></button>
+      <button class="roulette-bet gold-bet" data-dbet="seven"><span data-i18n="seven">Ровно 7</span> <small>x5</small></button>
+      <button class="roulette-bet" data-dbet="over"><span data-i18n="over7">Больше 7</span> <small>x2</small></button>
+    </div>
+    <div class="controls">
+      <div class="bet-bar">
+        <button class="bet-btn" data-betop="-">−</button>
+        <div class="bet-value"><span data-i18n="bet">Ставка</span>: <b class="bet-display-val">100</b></div>
+        <button class="bet-btn" data-betop="+">+</button>
+        <button class="bet-btn bet-max" data-betop="max">MAX</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ СЛОТЫ ============ -->
+  <section id="slots" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="menu" data-i18n="back">← Меню</button>
+      <h2 data-i18n="slotsTitle">🎰 Слоты</h2>
+    </div>
+    <div class="slots-machine">
+      <div class="reel" id="reel-0">🍋</div>
+      <div class="reel" id="reel-1">🍋</div>
+      <div class="reel" id="reel-2">🍋</div>
+    </div>
+    <div id="slots-result" class="message big"></div>
+    <div class="slots-paytable">
+      <span>🍋 x5</span><span>🍒 x6</span><span>🔔 x8</span>
+      <span>⭐ x12</span><span>💎 x20</span><span>7️⃣ x35</span><span>🎰 x60</span>
+    </div>
+    <div class="controls">
+      <div class="bet-bar">
+        <button class="bet-btn" data-betop="-">−</button>
+        <div class="bet-value"><span data-i18n="bet">Ставка</span>: <b class="bet-display-val">100</b></div>
+        <button class="bet-btn" data-betop="+">+</button>
+        <button class="bet-btn bet-max" data-betop="max">MAX</button>
+      </div>
+      <div class="action-row">
+        <button id="slots-spin" class="btn btn-primary" data-i18n="spin">🎰 Крутить</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AFK ЛОББИ ============ -->
+  <section id="afk" class="screen">
+    <div class="topbar">
+      <button class="back" id="afk-back" data-i18n="back">← Меню</button>
+      <h2 data-i18n="afkTitle">😴 AFK Лобби</h2>
+    </div>
+
+    <div class="afk-scene">
+      <div class="afk-rat-wrap">
+        <div class="afk-rat-bubble hidden" id="afk-rat-bubble"></div>
+        <div class="afk-rat" id="afk-rat" title="Пасюк">🐀</div>
+      </div>
+      <div class="afk-chair">🪑</div>
+      <div class="afk-coins" id="afk-coins">💰</div>
+    </div>
+
+    <div class="afk-info">
+      <div class="afk-stat"><span data-i18n="afkTimeLabel">В лобби</span>: <b id="afk-time">00:00</b></div>
+      <div class="afk-stat"><span data-i18n="afkEarnedLabel">Заработано</span>: <b id="afk-earned">0</b> 💰</div>
+    </div>
+
+    <p class="afk-note" data-i18n="afkNote">Монеты капают автоматически, пока вы здесь. Можно отойти — главное не закрывайте вкладку.</p>
+    <p class="afk-rate" data-i18n="afkRate">+1 💰 каждые 3 секунды</p>
+    <p class="afk-rat-hint hidden" id="afk-rat-hint" data-i18n="afkRatHint">💡 Купите Пасюка в магазине за −1 💰 — тут будет веселее</p>
+  </section>
+
+  <!-- ============ МИНИ-ИГРЫ: ОБЗОР ============ -->
+  <section id="minigames" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="menu" data-i18n="back">← Меню</button>
+      <h2 data-i18n="mgTitle">🎮 Мини-игры</h2>
+    </div>
+    <p class="mg-desc" data-i18n="mgDesc">Здесь вы можете только заработать деньги — без риска их потерять.</p>
+
+    <div class="mg-grid">
+      <div class="mg-card">
+        <div class="mg-icon">🎯</div>
+        <h3 data-i18n="clickerName">Клик-мания</h3>
+        <p data-i18n="clickerDesc">Успей кликнуть по 12 мишеням за 12 секунд</p>
+        <div class="mg-cooldown" id="cooldown-clicker"></div>
+        <button class="btn btn-primary btn-big" data-play="clicker" data-i18n="playBtn">Играть</button>
+      </div>
+      <div class="mg-card">
+        <div class="mg-icon">⚡</div>
+        <h3 data-i18n="reactionName">Реакция</h3>
+        <p data-i18n="reactionDesc">3 раунда. Кликни, когда круг станет зелёным — у тебя 1 секунда</p>
+        <div class="mg-cooldown" id="cooldown-reaction"></div>
+        <button class="btn btn-primary btn-big" data-play="reaction" data-i18n="playBtn">Играть</button>
+      </div>
+      <div class="mg-card">
+        <div class="mg-icon">🔢</div>
+        <h3 data-i18n="mathName">Математика</h3>
+        <p data-i18n="mathDesc">Реши примеры за 20 секунд. Неверный ответ — минус 2 секунды</p>
+        <div class="mg-cooldown" id="cooldown-math"></div>
+        <button class="btn btn-primary btn-big" data-play="math" data-i18n="playBtn">Играть</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ МИНИ-ИГРА: КЛИКЕР ============ -->
+  <section id="mg-clicker" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="minigames" data-i18n="backMG">← Мини-игры</button>
+      <h2 data-i18n="clickerName">🎯 Клик-мания</h2>
+    </div>
+    <div class="mg-info">
+      <span>⏱ <b id="clicker-time">12</b><span data-i18n="secSuffix">с</span></span>
+      <span>🎯 <b id="clicker-hits">0</b> / 12</span>
+      <span>💰 <b id="clicker-earned">0</b></span>
+    </div>
+    <div class="clicker-area" id="clicker-area">
+      <button id="clicker-start" class="btn btn-primary btn-big" data-i18n="startBtn">Начать</button>
+    </div>
+    <div id="clicker-result" class="message big"></div>
+  </section>
+
+  <!-- ============ МИНИ-ИГРА: РЕАКЦИЯ ============ -->
+  <section id="mg-reaction" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="minigames" data-i18n="backMG">← Мини-игры</button>
+      <h2 data-i18n="reactionName">⚡ Реакция</h2>
+    </div>
+    <div class="mg-info">
+      <span>🔁 <b id="reaction-round">0</b> / 3</span>
+      <span>⚡ <b id="reaction-best">—</b> <span data-i18n="msSuffix">мс</span></span>
+    </div>
+    <div class="reaction-area" id="reaction-area">
+      <button id="reaction-start" class="btn btn-primary btn-big" data-i18n="startBtn">Начать</button>
+    </div>
+    <div id="reaction-result" class="message big"></div>
+  </section>
+
+  <!-- ============ МИНИ-ИГРА: МАТЕМАТИКА ============ -->
+  <section id="mg-math" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="minigames" data-i18n="backMG">← Мини-игры</button>
+      <h2 data-i18n="mathName">🔢 Математика</h2>
+    </div>
+    <div class="mg-info">
+      <span>⏱ <b id="math-time">20</b><span data-i18n="secSuffix">с</span></span>
+      <span>✅ <b id="math-correct">0</b></span>
+      <span>💰 <b id="math-earned">0</b></span>
+    </div>
+    <div class="math-area" id="math-area">
+      <button id="math-start" class="btn btn-primary btn-big" data-i18n="startBtn">Начать</button>
+    </div>
+    <div id="math-result" class="message big"></div>
+  </section>
+
+  <!-- ============ МАГАЗИН ============ -->
+  <section id="shop" class="screen">
+    <div class="topbar">
+      <button class="back" data-go="menu" data-i18n="back">← Меню</button>
+      <h2 data-i18n="shopTitle">🛒 Магазин</h2>
+    </div>
+    <div class="shop-grid">
+      <div class="shop-card">
+        <div class="shop-icon">🍀</div>
+        <h3 data-i18n="baseLuck">Базовая удача</h3>
+        <p class="shop-desc" data-i18n="baseLuckDesc">Улучшает шансы во всех играх</p>
+        <div class="shop-level"><span data-i18n="level">Уровень</span>: <b id="luck-level">0</b> / 20</div>
+        <div class="luck-bar"><div id="luck-bar-fill"></div></div>
+        <div class="shop-effect"><span data-i18n="bonus">Бонус</span>: +<b id="luck-bonus">0%</b></div>
+        <button id="buy-luck" class="btn btn-primary btn-big"></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-icon">🤫</div>
+        <h3 data-i18n="cheatTitle">Жульничество</h3>
+        <p class="shop-desc" data-i18n="cheatDesc">Подсказка лучшей ставки. 35% шанс быть пойманным. Перезарядка 50с</p>
+        <button id="buy-cheat" class="btn btn-primary btn-big"></button>
+      </div>
+      <div class="shop-card">
+        <div class="shop-icon">🕵️</div>
+        <h3 data-i18n="stealthTitle">Скрытность</h3>
+        <p class="shop-desc" data-i18n="stealthDesc">Снижает шанс быть пойманным на 5% за уровень</p>
+        <div class="shop-level"><span data-i18n="level">Уровень</span>: <b id="stealth-level">0</b> / 3</div>
+        <div class="shop-effect"><span data-i18n="catchChance">Шанс быть пойманным</span>: <b id="catch-chance">35%</b></div>
+        <button id="buy-stealth" class="btn btn-primary btn-big"></button>
+      </div>
+      <div class="shop-card shop-card-rat">
+        <div class="shop-icon">🐀</div>
+        <h3 data-i18n="ratTitle">Пасюк</h3>
+        <p class="shop-desc" data-i18n="ratDesc">Серый компаньон. Стоит −1 💰, то есть вы получите +1 💰. Иногда даёт полезные советы.</p>
+        <button id="buy-rat" class="btn btn-primary btn-big"></button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ МОДАЛКА СОВЕТОВ ============ -->
+<div id="tips-modal" class="modal hidden">
+  <div class="modal-content">
+    <button class="modal-close" id="tips-close">✕</button>
+    <h2 data-i18n="tipsTitle">💡 Советы и правила</h2>
+    <div class="tips-body" id="tips-body"></div>
+    <div class="tips-danger">
+      <button id="reset-progress" class="btn-danger-small">
+        🗑️ <span data-i18n="reset">Сбросить прогресс</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
