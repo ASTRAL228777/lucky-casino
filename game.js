@@ -1,5 +1,98 @@
 /* ============================================================
-   КАЗИНО УДАЧИ v5 — с Пасюком и AFK-лобби
+   КАЗИНО УДАЧИ v6 — с защитой от мультивкладок
+   ============================================================ */
+
+/* ============================================================
+   🛡️ ЗАЩИТА ОТ МУЛЬТИВКЛАДОК
+   Не позволяет открыть игру в двух вкладках одновременно,
+   чтобы не было конфликтов сохранения в localStorage.
+   Использует нативный Web Locks API.
+   ============================================================ */
+(function multiTabGuard() {
+  window.__casinoTabState = 'pending'; // 'pending' | 'active' | 'blocked'
+  let active = false;
+  let gameStarted = false;
+  let overlay = null;
+
+  function showBlocked() {
+    if (overlay) return;
+    overlay = document.createElement('div');
+    overlay.id = 'multi-tab-block';
+    overlay.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:999999',
+      'background:#070b14',
+      'background-image:radial-gradient(circle at 30% 20%,rgba(90,40,160,.4),transparent 50%),radial-gradient(circle at 70% 80%,rgba(10,80,120,.4),transparent 50%)',
+      'display:flex', 'flex-direction:column', 'align-items:center', 'justify-content:center',
+      'color:#e8ecf5', 'font-family:"Segoe UI",system-ui,sans-serif',
+      'padding:24px', 'text-align:center'
+    ].join(';');
+
+    overlay.innerHTML = `
+      <div style="font-size:88px;line-height:1;margin-bottom:20px;filter:drop-shadow(0 6px 24px rgba(0,0,0,.65))">🚫</div>
+      <h1 style="font-size:26px;font-weight:800;margin:0 0 14px;letter-spacing:.4px">Игра уже открыта в другой вкладке</h1>
+      <p style="color:#8a93a8;font-size:15px;max-width:500px;line-height:1.65;margin:0 0 10px">
+        Чтобы избежать конфликтов сохранения прогресса,
+        игра может работать только в одной вкладке одновременно.
+      </p>
+      <p style="color:#7ef7a8;font-size:14px;max-width:500px;line-height:1.6;margin:0 0 28px;font-weight:600">
+        ✅ Эта вкладка разблокируется автоматически, как только вы закроете другую.
+      </p>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#4a5568;letter-spacing:.4px">
+        <span style="display:inline-block;width:7px;height:7px;background:#16c784;border-radius:50%;animation:pulseDot 1.4s infinite"></span>
+        Ожидание освобождения…
+      </div>
+      <style>@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.85)}}</style>
+    `;
+    document.body.appendChild(overlay);
+  }
+
+  function hideBlocked() {
+    if (overlay) { overlay.remove(); overlay = null; }
+  }
+
+  function activateGame() {
+    if (active) return;
+    active = true;
+    window.__casinoTabState = 'active';
+    hideBlocked();
+    if (!gameStarted) {
+      gameStarted = true;
+      document.dispatchEvent(new Event('casino-tab-activated'));
+    }
+  }
+
+  if ('locks' in navigator && navigator.locks && typeof navigator.locks.request === 'function') {
+    navigator.locks
+      .request('casino-luck-singleton', { mode: 'exclusive', ifAvailable: true }, (lock) => {
+        if (lock) {
+          activateGame();
+          return new Promise(() => {});
+        }
+
+        window.__casinoTabState = 'blocked';
+        showBlocked();
+
+        return navigator.locks
+          .request('casino-luck-singleton', { mode: 'exclusive' }, () => {
+            hideBlocked();
+            active = false;
+            window.__casinoTabState = 'pending';
+            activateGame();
+            return new Promise(() => {});
+          });
+      })
+      .catch((e) => {
+        console.warn('[casino] lock error, running without protection:', e);
+        activateGame();
+      });
+  } else {
+    console.warn('[casino] Web Locks API недоступен — многовалдковая защита отключена');
+    activateGame();
+  }
+})();
+
+/* ============================================================
+   КОНСТАНТЫ
    ============================================================ */
 
 const MAX_LUCK = 20;
@@ -17,9 +110,9 @@ const CLICKER_LIFETIME = 900;
 const CLICKER_MONEY_PER_HIT = 10;
 const REACTION_WINDOW_MS = 1000;
 
-const AFK_COIN_INTERVAL_MS = 3000;      // 1 монета в 3 сек
-const AFK_RAT_SPEAK_MS = 45000;         // Пасюк говорит каждые 45с в AFK
-const RAT_CLICK_TIP_COOLDOWN_MS = 8000; // Не спамит советами при клике
+const AFK_COIN_INTERVAL_MS = 3000;
+const AFK_RAT_SPEAK_MS = 45000;
+const RAT_CLICK_TIP_COOLDOWN_MS = 8000;
 
 const defaultState = {
   money: 1000, luck: 0, bet: 100, muted: false, lang: 'ru',
@@ -379,7 +472,7 @@ function showAfkRatBubble(text) {
 
 function buyRat() {
   if (state.hasRat) return;
-  state.money += 1; // "стоит -1"
+  state.money += 1;
   state.hasRat = true;
   sfxWin();
   toast(t('ratBought'));
@@ -627,12 +720,7 @@ function updateCooldowns() {
    ============================================================ */
 let currentScreenId = 'menu';
 function showScreen(id) {
-  // Управление AFK
   if (currentScreenId === 'afk' && id !== 'afk') leaveAFK();
-  if (id === 'afk' && currentScreenId !== 'afk') {
-    // Показываем экран, потом запускаем
-    // (сначала переключим, потом enterAFK ниже)
-  }
 
   $$('.screen').forEach((s) => s.classList.remove('active'));
   const target = $('#' + id);
@@ -645,7 +733,6 @@ function showScreen(id) {
   hideAllCheatHints();
   updateCheatButtons();
 
-  // Плавающий Пасюк: скрываем на AFK (там свой)
   const ratEl = $('#rat-companion');
   if (ratEl) {
     if (state.hasRat && id !== 'afk') ratEl.classList.remove('hidden');
@@ -654,7 +741,6 @@ function showScreen(id) {
 
   if (id === 'afk') {
     renderAfkRatState();
-    // Запускаем после активации экрана
     setTimeout(enterAFK, 50);
   }
 
@@ -1531,7 +1617,6 @@ function init() {
   $('#tips-modal').addEventListener('click', (e) => { if (e.target.id === 'tips-modal') closeTips(); });
   $('#reset-progress').addEventListener('click', resetProgress);
 
-  // Пасюк
   $('#rat-companion').addEventListener('click', clickRat);
   $('#afk-rat').addEventListener('click', () => {
     if (!state.hasRat) return;
@@ -1540,19 +1625,16 @@ function init() {
   });
   $('#buy-rat').addEventListener('click', buyRat);
 
-  // AFK back
   $('#afk-back').addEventListener('click', (e) => {
     e.preventDefault();
     showScreen('menu');
   });
 
-  // Блэкджек
   $('#bj-deal').addEventListener('click', bjStart);
   $('#bj-hit').addEventListener('click', bjHit);
   $('#bj-stand').addEventListener('click', bjStand);
   $('#bj-double').addEventListener('click', bjDouble);
 
-  // Рулетка
   $$('[data-rbet]').forEach((btn) => {
     btn.addEventListener('click', () => roulettePlay(btn.dataset.rbet, null));
   });
@@ -1568,7 +1650,6 @@ function init() {
 
   $('#slots-spin').addEventListener('click', slotsPlay);
 
-  // Мини-игры
   $$('[data-play]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const game = btn.dataset.play;
@@ -1582,12 +1663,10 @@ function init() {
   $('#reaction-start').addEventListener('click', startReaction);
   $('#math-start').addEventListener('click', startMath);
 
-  // Магазин
   $('#buy-luck').addEventListener('click', buyLuck);
   $('#buy-cheat').addEventListener('click', buyCheat);
   $('#buy-stealth').addEventListener('click', buyStealth);
 
-  // Способность жульничества
   $$('.cheat-toggle').forEach((btn) => {
     btn.addEventListener('click', () => useCheatAbility(btn.dataset.cheatGame));
   });
@@ -1599,8 +1678,30 @@ function init() {
     }
   });
 
-  // Сохраняем состояние при закрытии
   window.addEventListener('beforeunload', () => { save(); });
 }
 
-document.addEventListener('DOMContentLoaded', init);
+/* ============================================================
+   ЗАПУСК С УЧЁТОМ МУЛЬТИВКЛАДОК
+   ============================================================ */
+function onReady() {
+  if (window.__casinoTabState === 'active') {
+    if (!window.__casinoInitDone) {
+      window.__casinoInitDone = true;
+      init();
+    }
+    return;
+  }
+  document.addEventListener('casino-tab-activated', () => {
+    if (!window.__casinoInitDone) {
+      window.__casinoInitDone = true;
+      init();
+    }
+  }, { once: true });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', onReady);
+} else {
+  onReady();
+}
